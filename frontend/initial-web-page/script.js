@@ -440,10 +440,16 @@
       } else {
         eventsEmpty?.classList.add("d-none");
         events.forEach((event) => {
-          const item = document.createElement("div");
-          item.className = "list-group-item";
+          const eventId = encodeURIComponent(event.id || "");
+          const detailsHref = `event-details.html?id=${eventId}`;
+          const item = document.createElement("a");
+          item.className = "list-group-item list-group-item-action";
+          item.href = detailsHref;
           item.innerHTML = `
-            <div class="fw-semibold">${event.title || "Untitled Event"}</div>
+            <div class="fw-semibold d-flex justify-content-between align-items-center">
+              <span>${event.title || "Untitled Event"}</span>
+              <span class="small">Details</span>
+            </div>
             <div class="small text-body-secondary">
               ${event.date ? new Date(event.date).toLocaleDateString() : "TBA"}${event.location ? ` - ${event.location}` : ""}
             </div>

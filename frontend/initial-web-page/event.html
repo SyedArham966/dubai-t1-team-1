@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Event Redirect | LibManage</title>
+</head>
+<body>
+  <script>
+    (function () {
+      var query = window.location.search || "";
+      window.location.replace("event-details.html" + query);
+    })();
+  </script>
+</body>
+</html>
