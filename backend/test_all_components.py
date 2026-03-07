@@ -160,7 +160,8 @@ def main():
             hold = Hold.objects.create(
                 user=user,
                 book=book,
-                status=Hold.Status.ACTIVE,
+                # ACTIVE was removed; QUEUED is the current active hold state.
+                status=Hold.Status.QUEUED,
             )
             print(" [MODEL 6] Hold creation successful")
             print(f"    User: {hold.user.username}, Book: {hold.book.title}")
