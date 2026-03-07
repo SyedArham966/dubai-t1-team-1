@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Search | LibManage</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <link href="styles.css" rel="stylesheet" />
+</head>
+<body class="bg-body" id="searchPage">
+  <nav class="navbar navbar-expand-lg bg-body border-bottom sticky-top">
+    <div class="container-fluid px-4">
+      <a class="navbar-brand fw-semibold" href="app-home.html">LibManage</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#searchNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="searchNav">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+          <li class="nav-item"><a class="nav-link" href="app-home.html">Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="collections.html">Collections</a></li>
+          <li class="nav-item"><a class="nav-link" href="events.html">Events</a></li>
+          <li class="nav-item"><a class="nav-link active" href="search.html">Search</a></li>
+          <li class="nav-item"><a class="nav-link" href="assistant.html">AI Assistant</a></li>
+          <li class="nav-item"><a class="nav-link" href="settings.html">Settings</a></li>
+          <li class="nav-item"><a class="nav-link" href="user-dashboard.html">My Dashboard</a></li>
+          <li class="nav-item"><a class="nav-link admin-only-link d-none" href="admin-dashboard.html">Admin</a></li>
+        </ul>
+        <div class="d-flex gap-2">
+          <button id="themeToggle" class="btn btn-outline-secondary btn-sm" type="button">
+            <i id="themeIcon" class="bi bi-moon-fill"></i>
+          </button>
+          <a class="btn btn-outline-primary btn-sm" href="index.html">Public Site</a>
+          <button id="logoutBtn" class="btn btn-outline-danger btn-sm d-none" type="button">Logout</button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container-fluid px-4 py-4">
+    <section class="card mb-4">
+      <div class="card-body">
+        <h1 class="h4 mb-3">Search Catalog</h1>
+        <form id="searchPageForm" class="row g-2">
+          <div class="col-lg-4">
+            <input id="searchPageQuery" class="form-control" placeholder="Search by title, author, subject..." />
+          </div>
+          <div class="col-lg-2 col-md-4">
+            <input id="searchPageAuthor" class="form-control" placeholder="Author" />
+          </div>
+          <div class="col-lg-2 col-md-4">
+            <input id="searchPageYear" class="form-control" placeholder="Year" />
+          </div>
+          <div class="col-lg-2 col-md-4">
+            <input id="searchPageSubject" class="form-control" placeholder="Subject" />
+          </div>
+          <div class="col-lg-2 col-md-4">
+            <select id="searchPageSort" class="form-select">
+              <option value="relevance">Relevance</option>
+              <option value="title">Title</option>
+              <option value="author">Author</option>
+              <option value="year">Year</option>
+              <option value="newest">Newest</option>
+              <option value="trending">Trending</option>
+            </select>
+          </div>
+          <div class="col-lg-2 col-md-4">
+            <button class="btn btn-primary w-100" type="submit">Search</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="fw-semibold">Results</span>
+        <span id="searchResultsMeta" class="small text-body-secondary">0 items</span>
+      </div>
+      <div class="card-body">
+        <div id="searchResultsList" class="vstack gap-3"></div>
+        <div id="searchResultsEmpty" class="small text-body-secondary d-none">No books found for this search.</div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="config.js"></script>
+  <script src="app-client.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

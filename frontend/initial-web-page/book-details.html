@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Book Details | LibManage</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <link href="styles.css" rel="stylesheet" />
+</head>
+<body class="bg-body" id="bookDetailsPage">
+  <nav class="navbar navbar-expand-lg bg-body border-bottom sticky-top">
+    <div class="container-fluid px-4">
+      <a class="navbar-brand fw-semibold" href="app-home.html">LibManage</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#detailsNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="detailsNav">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+          <li class="nav-item"><a class="nav-link" href="app-home.html">Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="collections.html">Collections</a></li>
+          <li class="nav-item"><a class="nav-link" href="events.html">Events</a></li>
+          <li class="nav-item"><a class="nav-link" href="search.html">Search</a></li>
+          <li class="nav-item"><a class="nav-link" href="assistant.html">AI Assistant</a></li>
+          <li class="nav-item"><a class="nav-link" href="settings.html">Settings</a></li>
+          <li class="nav-item"><a class="nav-link admin-only-link d-none" href="admin-dashboard.html">Admin</a></li>
+        </ul>
+        <div class="d-flex gap-2">
+          <button id="themeToggle" class="btn btn-outline-secondary btn-sm" type="button">
+            <i id="themeIcon" class="bi bi-moon-fill"></i>
+          </button>
+          <a class="btn btn-outline-primary btn-sm" href="index.html">Public Site</a>
+          <button id="logoutBtn" class="btn btn-outline-danger btn-sm d-none" type="button">Logout</button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container-fluid px-4 py-4">
+    <div id="bookDetailsAlert" class="alert d-none"></div>
+
+    <section id="bookDetailsLoading" class="card">
+      <div class="card-body">Loading book details...</div>
+    </section>
+
+    <section id="bookDetailsContent" class="d-none">
+      <div class="row g-4">
+        <div class="col-lg-4 col-xl-3">
+          <div class="book-cover-large card">
+            <div class="book-cover-image" id="bookDetailsCover"></div>
+          </div>
+          <div class="d-grid gap-2 mt-3">
+            <button class="btn btn-primary" id="bookBorrowBtn" type="button">Borrow (Demo)</button>
+            <button class="btn btn-outline-primary" id="bookHoldBtn" type="button">Place Hold (Demo)</button>
+            <a class="btn btn-outline-secondary" href="search.html">Back to Search</a>
+          </div>
+        </div>
+        <div class="col-lg-8 col-xl-9">
+          <div class="card mb-3">
+            <div class="card-body">
+              <h1 class="h3 mb-2" id="bookDetailsTitle">-</h1>
+              <p class="text-body-secondary mb-3" id="bookDetailsAuthor">-</p>
+              <div class="row g-2 small">
+                <div class="col-md-3"><strong>ISBN:</strong> <span id="bookDetailsIsbn">-</span></div>
+                <div class="col-md-3"><strong>Year:</strong> <span id="bookDetailsYear">-</span></div>
+                <div class="col-md-3"><strong>Format:</strong> <span id="bookDetailsFormat">-</span></div>
+                <div class="col-md-3"><strong>Genre:</strong> <span id="bookDetailsGenre">-</span></div>
+              </div>
+              <hr />
+              <p id="bookDetailsSummary" class="mb-0">-</p>
+            </div>
+          </div>
+
+          <div class="card mb-3">
+            <div class="card-header fw-semibold">Copies and Availability</div>
+            <div class="card-body">
+              <div id="bookDetailsCopies" class="vstack gap-2 small"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header fw-semibold">Similar Titles</div>
+            <div class="card-body">
+              <div id="bookDetailsSimilar" class="vstack gap-2"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="config.js"></script>
+  <script src="app-client.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
