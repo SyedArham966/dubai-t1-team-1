@@ -1067,6 +1067,7 @@ def fine_patch_view(request, fine_id: int):
 @api_view(["GET", "POST"])
 @permission_classes([IsAuthenticated])
 def event_registrations_view(request):
+    """RBAC: POST allows any authenticated user to create registrations; GET allows ADMIN/LIBRARIAN to view all and STUDENT to view only their own, preserving student data isolation with staff visibility."""
     if request.method == "GET":
         include_all = _is_librarian_or_admin(request.user)
         registrations = EventRegistration.objects.select_related("user").order_by("-created_at", "-id")
