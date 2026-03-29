@@ -899,6 +899,7 @@ class EventRegistrationApiTests(APITestCase):
         self.assertEqual(list_response.data["scope"], "mine")
         self.assertEqual(list_response.data["count"], 1)
         self.assertEqual(list_response.data["results"][0]["eventId"], "evt-research-workshop")
+        self.assertNotIn("student", list_response.data["results"][0])
 
     def test_duplicate_registration_returns_conflict(self):
         self.client.force_authenticate(self.student)
