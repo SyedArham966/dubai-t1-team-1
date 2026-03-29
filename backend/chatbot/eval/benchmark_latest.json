@@ -1,4 +1,4 @@
-{
+﻿{
   "generated_at_epoch": 1774193209,
   "chat_summary": {
     "total_cases": 380,
@@ -20102,6 +20102,6 @@
   },
   "artifacts": {
     "json_report": "chatbot\\eval\\benchmark_latest.json",
-    "markdown_report": "chatbot\\eval\\BENCHMARK_REPORT.md"
+    "markdown_report": "chatbot\\eval\\BENCHMARK_REPORT.txt"
   }
 }

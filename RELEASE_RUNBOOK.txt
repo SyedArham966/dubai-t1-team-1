@@ -6,7 +6,7 @@
 - `python backend/scripts/release_gate.py` (migration freeze + regression + smoke)
 - `python backend/scripts/validate_prod_env.py --env-file deploy/.env.prod`
 - `pytest -q e2e` (with backend + frontend servers running)
-- Verify `API_CONTRACT_FREEZE.md` unchanged for this release unless intentionally version-bumped
+- Verify `API_CONTRACT_FREEZE.txt` unchanged for this release unless intentionally version-bumped
 - Verify chatbot live UAT:
   - `python backend/scripts/uat_chatbot_api.py` (with backend running)
 
@@ -44,7 +44,7 @@
   - `/api/docs/`
 - Start background jobs worker:
   - `python backend/scripts/run_background_jobs.py`
-- Run UAT checklist (`UAT_CHECKLIST.md`)
+- Run UAT checklist (`UAT_CHECKLIST.txt`)
 
 ## 4) Production deploy
 - Confirm env secrets, hosts, CORS, TLS, DB backup, and monitoring alerts configured

@@ -76,7 +76,7 @@ Expected:
 - prints retrieval top-1/top-3/top-5 accuracy
 - writes:
   - `backend/chatbot/eval/benchmark_latest.json`
-  - `backend/chatbot/eval/BENCHMARK_REPORT.md`
+  - `backend/chatbot/eval/BENCHMARK_REPORT.txt`
 - includes trace-grade details per case for failure localization:
   - fail reasons (`intent_mismatch`, `missing_grounded_evidence`, `http_5xx`, etc.)
   - tool-call metadata (`tool_name`, `tool_policy`, `tool_validation_errors`)

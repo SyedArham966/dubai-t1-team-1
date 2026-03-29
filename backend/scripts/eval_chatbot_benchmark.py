@@ -26,7 +26,7 @@ from chatbot.retrieval import retrieval_topk_hits  # noqa: E402
 
 REPORT_DIR = BACKEND_DIR / "chatbot" / "eval"
 JSON_REPORT = REPORT_DIR / "benchmark_latest.json"
-MD_REPORT = REPORT_DIR / "BENCHMARK_REPORT.md"
+MD_REPORT = REPORT_DIR / "BENCHMARK_REPORT.txt"
 
 MIN_CASES = int(os.getenv("CHATBOT_EVAL_MIN_CASES", "320"))
 MIN_PASS_RATE = float(os.getenv("CHATBOT_EVAL_MIN_PASS_RATE", "0.68"))
