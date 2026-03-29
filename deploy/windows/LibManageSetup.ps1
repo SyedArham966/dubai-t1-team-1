@@ -1,45 +1,26 @@
 ﻿[CmdletBinding()]
 param(
-    [ValidateSet('Install','Start','Stop','Restart','Status','Health','Seed','Migrate')]
+    [ValidateSet('Install','Start','Stop','Restart','Status','Health','Seed','Migrate','Wizard')]
     [string]$Action = 'Install',
     [string]$RepoRoot = '',
     [string]$EnvFile = '',
     [switch]$ForceRecreateEnv,
     [switch]$SkipSeed,
-    [switch]$NoBuild
+    [switch]$NoBuild,
+    [switch]$SyncCode,
+    [string]$InstallDir = '',
+    [string]$ZipPath = '',
+    [string]$GitRemote = 'https://bitbucket.org/curtincomputingprojects/dubai-t1-team-1.git',
+    [string]$GitBranch = 'dev'
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-if ([string]::IsNullOrWhiteSpace($RepoRoot)) {
-    $cwd = (Get-Location).Path
-    $cwdCompose = Join-Path $cwd 'deploy\docker-compose.prod.yml'
-    if (Test-Path -LiteralPath $cwdCompose) {
-        $RepoRoot = $cwd
-    } else {
-        $scriptRoot = $PSScriptRoot
-        if (-not [string]::IsNullOrWhiteSpace($scriptRoot)) {
-            $candidate = Join-Path $scriptRoot '..\..'
-            $candidateCompose = Join-Path $candidate 'deploy\docker-compose.prod.yml'
-            if (Test-Path -LiteralPath $candidateCompose) {
-                $RepoRoot = Convert-Path $candidate
-            }
-        }
-    }
-
-    if ([string]::IsNullOrWhiteSpace($RepoRoot)) {
-        throw 'Could not determine RepoRoot. Run the installer from repository root, or pass -RepoRoot explicitly.'
-    }
-}
-
-if ([string]::IsNullOrWhiteSpace($EnvFile)) {
-    $EnvFile = Join-Path $RepoRoot 'deploy\.env.prod'
-}
-
-$ComposeFile = Join-Path $RepoRoot 'deploy\docker-compose.prod.yml'
-$EnvTemplate = Join-Path $RepoRoot 'deploy\.env.prod.example'
-$ModelFile = Join-Path $RepoRoot 'ml_artifacts\intent_model_v1.joblib'
+$ComposeFile = ''
+$EnvTemplate = ''
+$ModelFile = ''
+$ModelSourceFile = ''
 
 function Write-Step([string]$Message) {
     Write-Host "[LibManageSetup] $Message" -ForegroundColor Cyan
@@ -58,12 +39,160 @@ function Require-Command([string]$Name) {
 }
 
 function New-RandomToken([int]$Length = 64) {
-    # Keep characters compose-safe (avoid '$' and shell/meta expansion characters).
     $alphabet = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-'
     $chars = for ($i = 0; $i -lt $Length; $i++) {
         $alphabet[(Get-Random -Minimum 0 -Maximum $alphabet.Length)]
     }
     -join $chars
+}
+
+function Test-RepoRoot([string]$Path) {
+    if ([string]::IsNullOrWhiteSpace($Path)) { return $false }
+    $composePath = Join-Path $Path 'deploy\docker-compose.prod.yml'
+    return (Test-Path -LiteralPath $composePath)
+}
+
+function Resolve-DefaultInstallDir {
+    if (-not [string]::IsNullOrWhiteSpace($InstallDir)) {
+        return $InstallDir
+    }
+    return (Join-Path $env:USERPROFILE 'Downloads\LibManageProduct')
+}
+
+function Resolve-RepoRoot {
+    if (Test-RepoRoot $RepoRoot) {
+        $script:RepoRoot = Convert-Path $RepoRoot
+        return
+    }
+
+    $cwd = (Get-Location).Path
+    if (Test-RepoRoot $cwd) {
+        $script:RepoRoot = $cwd
+        return
+    }
+
+    if (-not [string]::IsNullOrWhiteSpace($PSScriptRoot)) {
+        $candidate = Join-Path $PSScriptRoot '..\..'
+        if (Test-RepoRoot $candidate) {
+            $script:RepoRoot = Convert-Path $candidate
+            return
+        }
+    }
+
+    $script:RepoRoot = ''
+}
+
+function Invoke-Git([string[]]$GitArgs, [string]$WorkingDir = '') {
+    $invokeArgs = @()
+    if (-not [string]::IsNullOrWhiteSpace($WorkingDir)) {
+        $invokeArgs += '-C'
+        $invokeArgs += $WorkingDir
+    }
+    $invokeArgs += $GitArgs
+    & git @invokeArgs
+    if ($LASTEXITCODE -ne 0) {
+        throw "git command failed: git $($invokeArgs -join ' ')"
+    }
+}
+
+function Ensure-RepoFromZip {
+    Require-Path $ZipPath 'Zip package'
+    $targetDir = Resolve-DefaultInstallDir
+    if (-not (Test-Path -LiteralPath $targetDir)) {
+        New-Item -ItemType Directory -Path $targetDir -Force | Out-Null
+    }
+    Write-Step "Extracting zip package to $targetDir"
+    Expand-Archive -LiteralPath $ZipPath -DestinationPath $targetDir -Force
+
+    if (Test-RepoRoot $targetDir) {
+        $script:RepoRoot = Convert-Path $targetDir
+        return
+    }
+
+    $match = Get-ChildItem -Path $targetDir -Recurse -File -Filter 'docker-compose.prod.yml' |
+        Where-Object { $_.FullName -like '*\\deploy\\docker-compose.prod.yml' } |
+        Select-Object -First 1
+    if (-not $match) {
+        throw 'Could not locate deploy/docker-compose.prod.yml after zip extraction.'
+    }
+    $script:RepoRoot = Split-Path -Parent (Split-Path -Parent $match.FullName)
+}
+
+function Ensure-RepoFromGit {
+    Require-Command git
+    $targetDir = Resolve-DefaultInstallDir
+
+    if (Test-RepoRoot $targetDir) {
+        $script:RepoRoot = Convert-Path $targetDir
+        if ($SyncCode) {
+            Write-Step "Syncing repository with origin/$GitBranch"
+            Invoke-Git @('fetch','origin') $RepoRoot
+            Invoke-Git @('checkout',$GitBranch) $RepoRoot
+            Invoke-Git @('pull','--ff-only','origin',$GitBranch) $RepoRoot
+        }
+        return
+    }
+
+    if (-not (Test-Path -LiteralPath $targetDir)) {
+        New-Item -ItemType Directory -Path $targetDir -Force | Out-Null
+    }
+
+    if ((Get-ChildItem -LiteralPath $targetDir -Force | Measure-Object).Count -gt 0) {
+        throw "InstallDir is not empty and not a recognized repo: $targetDir"
+    }
+
+    Write-Step "Cloning $GitRemote ($GitBranch) into $targetDir"
+    Invoke-Git @('clone','--branch',$GitBranch,$GitRemote,$targetDir)
+    $script:RepoRoot = Convert-Path $targetDir
+}
+
+function Ensure-Repository {
+    Resolve-RepoRoot
+    if (Test-RepoRoot $RepoRoot) {
+        if ($SyncCode) {
+            Require-Command git
+            Write-Step "Syncing repository with origin/$GitBranch"
+            Invoke-Git @('fetch','origin') $RepoRoot
+            Invoke-Git @('checkout',$GitBranch) $RepoRoot
+            Invoke-Git @('pull','--ff-only','origin',$GitBranch) $RepoRoot
+        }
+        return
+    }
+
+    if (-not [string]::IsNullOrWhiteSpace($ZipPath)) {
+        Ensure-RepoFromZip
+        return
+    }
+
+    Ensure-RepoFromGit
+}
+
+function Initialize-Paths {
+    if (-not (Test-RepoRoot $RepoRoot)) {
+        throw 'Could not determine RepoRoot. Pass -RepoRoot, or use -ZipPath/-InstallDir for bootstrap.'
+    }
+    $script:ComposeFile = Join-Path $RepoRoot 'deploy\docker-compose.prod.yml'
+    $script:EnvTemplate = Join-Path $RepoRoot 'deploy\.env.prod.example'
+    if ([string]::IsNullOrWhiteSpace($EnvFile)) {
+        $script:EnvFile = Join-Path $RepoRoot 'deploy\.env.prod'
+    }
+    $script:ModelFile = Join-Path $RepoRoot 'ml_artifacts\intent_model_v1.joblib'
+    $script:ModelSourceFile = Join-Path $RepoRoot 'backend\ml\models\intent_model_v1.joblib'
+}
+
+function Ensure-ModelArtifact {
+    if (Test-Path -LiteralPath $ModelFile) {
+        return
+    }
+    if (-not (Test-Path -LiteralPath (Split-Path -Parent $ModelFile))) {
+        New-Item -ItemType Directory -Path (Split-Path -Parent $ModelFile) -Force | Out-Null
+    }
+    if (Test-Path -LiteralPath $ModelSourceFile) {
+        Write-Step "Copying model artifact to ml_artifacts"
+        Copy-Item -LiteralPath $ModelSourceFile -Destination $ModelFile -Force
+        return
+    }
+    throw "ML model artifact missing: $ModelFile and source model not found: $ModelSourceFile"
 }
 
 function Set-EnvValue([string]$Path, [string]$Key, [string]$Value) {
@@ -95,10 +224,8 @@ function Initialize-EnvFile {
     }
 
     $secret = New-RandomToken 64
-    # Keep DB password stable for local repeated installs unless user edits manually.
     $dbPassword = 'lexi_local_password'
 
-    # Local-safe defaults for one-click setup.
     Set-EnvValue $EnvFile 'APP_DOMAIN' 'localhost'
     Set-EnvValue $EnvFile 'ACME_EMAIL' 'local@libmanage.local'
     Set-EnvValue $EnvFile 'DJANGO_DEBUG' 'False'
@@ -160,14 +287,14 @@ function Invoke-Compose([string[]]$ComposeArgs) {
     }
 }
 
-function Wait-ForHealth([int]$TimeoutSeconds = 180) {
+function Wait-ForHealth([int]$TimeoutSeconds = 240) {
     $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
     $url = 'http://127.0.0.1/api/health/'
     while ((Get-Date) -lt $deadline) {
         try {
             $resp = Invoke-RestMethod -Uri $url -Method GET -TimeoutSec 10
             if ($null -ne $resp) {
-                Write-Step "Health endpoint is reachable"
+                Write-Step 'Health endpoint is reachable'
                 return
             }
         } catch {
@@ -186,7 +313,7 @@ function Test-ChatbotApi {
     }
 
     $headers = @{ Authorization = "Bearer $($login.access)" }
-    $chatBody = @{ text = 'Do you have Organic Chemistry by Bruice?' } | ConvertTo-Json
+    $chatBody = @{ text = 'What events are happening next week?' } | ConvertTo-Json
     $chat = Invoke-RestMethod -Uri 'http://127.0.0.1/api/v1/ml/chat/' -Method POST -Headers $headers -ContentType 'application/json' -Body $chatBody -TimeoutSec 30
 
     if (-not $chat.reply) {
@@ -195,11 +322,74 @@ function Test-ChatbotApi {
     Write-Step "Chatbot test passed: $($chat.reply)"
 }
 
+function Show-Wizard {
+    Write-Host 'LibManage Setup Wizard' -ForegroundColor Green
+    Write-Host '---------------------' -ForegroundColor Green
+    Write-Host 'Choose code source:'
+    Write-Host '  1) Use current repo (if already open at repo root)'
+    Write-Host '  2) Clone latest dev from Bitbucket'
+    Write-Host '  3) Install from zip package'
+    $choice = Read-Host 'Enter choice [1/2/3] (default 2)'
+    if ([string]::IsNullOrWhiteSpace($choice)) { $choice = '2' }
+
+    switch ($choice) {
+        '1' {
+            $pathInput = Read-Host "Repo path (blank = current folder: $((Get-Location).Path))"
+            if ([string]::IsNullOrWhiteSpace($pathInput)) {
+                $script:RepoRoot = (Get-Location).Path
+            } else {
+                $script:RepoRoot = $pathInput
+            }
+        }
+        '2' {
+            $dirInput = Read-Host "Install directory (blank = $([IO.Path]::Combine($env:USERPROFILE,'Downloads','LibManageProduct')))"
+            if (-not [string]::IsNullOrWhiteSpace($dirInput)) {
+                $script:InstallDir = $dirInput
+            }
+            $branchInput = Read-Host "Git branch (blank = $GitBranch)"
+            if (-not [string]::IsNullOrWhiteSpace($branchInput)) {
+                $script:GitBranch = $branchInput
+            }
+            $syncInput = Read-Host 'Always sync latest from remote before install? [y/N]'
+            if ($syncInput -match '^(y|yes)$') { $script:SyncCode = $true }
+        }
+        '3' {
+            $zipInput = Read-Host 'Path to product zip file'
+            if ([string]::IsNullOrWhiteSpace($zipInput)) {
+                throw 'Zip path is required for option 3.'
+            }
+            $script:ZipPath = $zipInput
+            $dirInput = Read-Host "Extraction directory (blank = $([IO.Path]::Combine($env:USERPROFILE,'Downloads','LibManageProduct')))"
+            if (-not [string]::IsNullOrWhiteSpace($dirInput)) {
+                $script:InstallDir = $dirInput
+            }
+        }
+        default {
+            throw "Invalid wizard choice: $choice"
+        }
+    }
+
+    $recreateInput = Read-Host 'Reset docker volumes and recreate environment? [y/N]'
+    if ($recreateInput -match '^(y|yes)$') { $script:ForceRecreateEnv = $true }
+
+    $buildInput = Read-Host 'Rebuild containers during startup? [Y/n]'
+    if ($buildInput -match '^(n|no)$') { $script:NoBuild = $true }
+
+    $seedInput = Read-Host 'Seed demo data after startup? [Y/n]'
+    if ($seedInput -match '^(n|no)$') { $script:SkipSeed = $true }
+
+    $script:Action = 'Install'
+}
+
 function Run-Install {
+    Ensure-Repository
+    Initialize-Paths
+
     Write-Step "Repo root: $RepoRoot"
     Require-Path $ComposeFile 'Compose file'
     Require-Path $EnvTemplate 'Env template'
-    Require-Path $ModelFile 'ML model artifact'
+
+    Ensure-ModelArtifact
 
     Require-Command docker
     docker info | Out-Null
@@ -243,6 +433,9 @@ function Run-Install {
 }
 
 function Run-Start {
+    Ensure-Repository
+    Initialize-Paths
+    Ensure-ModelArtifact
     Initialize-EnvFile
     $upArgs = @('up','-d')
     if (-not $NoBuild) {
@@ -252,6 +445,8 @@ function Run-Start {
 }
 
 function Run-Stop {
+    Ensure-Repository
+    Initialize-Paths
     Invoke-Compose @('down')
 }
 
@@ -261,23 +456,35 @@ function Run-Restart {
 }
 
 function Run-Status {
+    Ensure-Repository
+    Initialize-Paths
     Invoke-Compose @('ps')
 }
 
 function Run-Health {
+    Ensure-Repository
+    Initialize-Paths
     Wait-ForHealth
     Test-ChatbotApi
 }
 
 function Run-Seed {
+    Ensure-Repository
+    Initialize-Paths
     Invoke-Compose @('exec','-T','backend','python','scripts/seed_full_demo_data.py')
 }
 
 function Run-Migrate {
+    Ensure-Repository
+    Initialize-Paths
     Invoke-Compose @('exec','-T','backend','python','manage.py','migrate')
 }
 
-Push-Location $RepoRoot
+if ($Action -eq 'Wizard') {
+    Show-Wizard
+}
+
+Push-Location (Get-Location)
 try {
     switch ($Action) {
         'Install' { Run-Install }

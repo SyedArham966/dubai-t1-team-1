@@ -49,6 +49,48 @@ TOOL_DEFINITIONS: List[Dict[str, Any]] = [
     },
     {
         "type": "function",
+        "name": "search_events",
+        "description": "Search library events and return grounded event links.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string"},
+            },
+            "required": [],
+            "additionalProperties": False,
+        },
+        "strict": True,
+    },
+    {
+        "type": "function",
+        "name": "search_news",
+        "description": "Search library news and return grounded news links.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string"},
+            },
+            "required": [],
+            "additionalProperties": False,
+        },
+        "strict": True,
+    },
+    {
+        "type": "function",
+        "name": "search_videos",
+        "description": "Search learning videos and return grounded collection links.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string"},
+            },
+            "required": [],
+            "additionalProperties": False,
+        },
+        "strict": True,
+    },
+    {
+        "type": "function",
         "name": "book_info_request",
         "description": "Return a concise summary/details for a book title.",
         "parameters": {
@@ -150,6 +192,9 @@ INTENT_TO_TOOL = {
     "search_catalog": "search_catalog",
     "check_availability_stock": "check_availability",
     "recommendation_request": "recommendation_request",
+    "search_events": "search_events",
+    "search_news": "search_news",
+    "search_videos": "search_videos",
     "book_info_request": "book_info_request",
     "renewal_request": "renew_loan",
     "account_status": "account_status",
@@ -163,6 +208,9 @@ ACTION_INTENTS = {
     "search_catalog",
     "check_availability_stock",
     "recommendation_request",
+    "search_events",
+    "search_news",
+    "search_videos",
     "book_info_request",
     "renewal_request",
     "account_status",
@@ -172,6 +220,9 @@ ACTION_TOOLS = {
     "search_catalog",
     "check_availability",
     "recommendation_request",
+    "search_events",
+    "search_news",
+    "search_videos",
     "book_info_request",
     "renew_loan",
     "account_status",
@@ -279,6 +330,12 @@ def _args_for_tool(name: str, *, entities: Dict[str, Any], text: str) -> Dict[st
             return {"query": query_text}
         if topic:
             return {"query": f"{topic} books"}
+        return {}
+    if name in {"search_events", "search_news", "search_videos"}:
+        if query_text:
+            return {"query": query_text}
+        if topic:
+            return {"query": f"{topic}"}
         return {}
     if name == "book_info_request":
         return {"book_title": book_title} if book_title else {}

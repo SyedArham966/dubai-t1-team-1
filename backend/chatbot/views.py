@@ -79,6 +79,12 @@ def _resolve_intent_with_router(
     reason = "rules_default"
     if router_intent:
         router_reason = str(router.get("reason") or "")
+        content_intents = {"search_events", "search_news", "search_videos"}
+        content_rules_locked = bool(
+            base_intent in content_intents
+            and router_intent in {"search_catalog", "check_availability_stock", "recommendation_request"}
+            and router_reason not in {"event_content_pattern", "news_content_pattern", "video_content_pattern"}
+        )
         help_rule_locked = bool(
             base_intent == "help_faq"
             and re.search(r"\bif you (?:can(?:not|['’]t)|cannot) find\b", str(text or "").strip().lower())
@@ -100,6 +106,10 @@ def _resolve_intent_with_router(
             final_intent = base_intent
             source = "rules"
             reason = "help_rule_locked"
+        elif content_rules_locked:
+            final_intent = base_intent
+            source = "rules"
+            reason = "content_rule_locked"
         elif base_intent == "fallback":
             final_intent = router_intent
             source = "router"
