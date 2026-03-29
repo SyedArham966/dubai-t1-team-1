@@ -1,6 +1,10 @@
 # LibManage Windows Installer
 
 This folder contains a one-click Windows installer pipeline for local deployment.
+It now supports a wizard flow that can install from:
+- current local repo
+- Bitbucket clone (branch-selectable)
+- a zip package
 
 ## Files
 
@@ -22,6 +26,14 @@ powershell -ExecutionPolicy Bypass -File .\deploy\windows\build-installer.ps1 -F
 .\deploy\windows\dist\LibManageSetup.exe -Action Install
 ```
 
+## Run Wizard Installer
+
+```powershell
+.\deploy\windows\dist\LibManageSetup.exe -Action Wizard
+```
+
+Wizard prompts let you choose source mode and setup behavior (sync latest code, rebuild containers, recreate env, seed data).
+
 ## Supported Actions
 
 - `Install`: Full setup (env + docker up + migrate + seed + health + chatbot check)
@@ -32,6 +44,21 @@ powershell -ExecutionPolicy Bypass -File .\deploy\windows\build-installer.ps1 -F
 - `Health`: Run API health + chatbot verification
 - `Seed`: Reseed demo data
 - `Migrate`: Run migrations
+- `Wizard`: Interactive setup flow
+
+## Non-interactive Bootstrap Examples
+
+Clone latest `dev` to Downloads and install:
+
+```powershell
+.\deploy\windows\dist\LibManageSetup.exe -Action Install -InstallDir "$env:USERPROFILE\Downloads\LibManageProduct" -SyncCode
+```
+
+Install from zip package:
+
+```powershell
+.\deploy\windows\dist\LibManageSetup.exe -Action Install -ZipPath "C:\path\to\dubai-t1-team-1.zip" -InstallDir "$env:USERPROFILE\Downloads\LibManageProduct"
+```
 
 ## Defaults
 
