@@ -308,6 +308,120 @@ class AdminUserOpsTests(APITestCase):
         self.assertFalse(BorrowBlock.objects.filter(user=self.student, cleared_at__isnull=True).exists())
 
 
+class AdminContentFeedTests(APITestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user(
+            username="admin_content", password="pass12345", is_staff=True
+        )
+        Profile.objects.get_or_create(user=self.admin, defaults={"role": Profile.Role.ADMIN})
+        self.student = User.objects.create_user(username="student_content", password="pass12345")
+        Profile.objects.get_or_create(user=self.student, defaults={"role": Profile.Role.STUDENT})
+
+    def test_admin_can_add_event_and_news_and_public_feed_reflects_changes(self):
+        self.client.force_authenticate(self.admin)
+
+        event_payload = {
+            "id": "evt-admin-added",
+            "title": "Admin Added Event",
+            "date": "2026-04-10",
+            "location": "Seminar Room A",
+            "summary": "Admin configured event for dashboard feed.",
+            "category": "Academic",
+        }
+        news_payload = {
+            "id": "news-admin-added",
+            "title": "Admin Added News",
+            "publishedAt": "2026-04-11",
+            "summary": "Admin configured news item for dashboard feed.",
+            "category": "Announcements",
+        }
+
+        event_response = self.client.post(
+            "/api/v1/admin/content/events/",
+            event_payload,
+            format="json",
+        )
+        self.assertEqual(event_response.status_code, status.HTTP_201_CREATED)
+
+        news_response = self.client.post(
+            "/api/v1/admin/content/news/",
+            news_payload,
+            format="json",
+        )
+        self.assertEqual(news_response.status_code, status.HTTP_201_CREATED)
+
+        public_feed = self.client.get("/api/events-news/")
+        self.assertEqual(public_feed.status_code, status.HTTP_200_OK)
+        self.assertTrue(
+            any(item.get("id") == "evt-admin-added" for item in public_feed.data.get("upcomingEvents", []))
+        )
+        self.assertTrue(
+            any(item.get("id") == "news-admin-added" for item in public_feed.data.get("news", []))
+        )
+
+    def test_non_admin_cannot_modify_content_feeds(self):
+        self.client.force_authenticate(self.student)
+        event_response = self.client.post(
+            "/api/v1/admin/content/events/",
+            {
+                "title": "Should Fail",
+                "date": "2026-04-10",
+                "location": "Room",
+                "summary": "Forbidden write",
+            },
+            format="json",
+        )
+        self.assertEqual(event_response.status_code, status.HTTP_403_FORBIDDEN)
+
+        news_response = self.client.post(
+            "/api/v1/admin/content/news/",
+            {
+                "title": "Should Fail",
+                "publishedAt": "2026-04-10",
+                "summary": "Forbidden write",
+            },
+            format="json",
+        )
+        self.assertEqual(news_response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_admin_can_delete_event_and_news_item(self):
+        self.client.force_authenticate(self.admin)
+
+        self.client.post(
+            "/api/v1/admin/content/events/",
+            {
+                "id": "evt-delete-me",
+                "title": "Delete Event",
+                "date": "2026-04-12",
+                "location": "Room 101",
+                "summary": "To be deleted",
+            },
+            format="json",
+        )
+        self.client.post(
+            "/api/v1/admin/content/news/",
+            {
+                "id": "news-delete-me",
+                "title": "Delete News",
+                "publishedAt": "2026-04-12",
+                "summary": "To be deleted",
+            },
+            format="json",
+        )
+
+        event_delete = self.client.delete("/api/v1/admin/content/events/evt-delete-me/")
+        news_delete = self.client.delete("/api/v1/admin/content/news/news-delete-me/")
+        self.assertEqual(event_delete.status_code, status.HTTP_200_OK)
+        self.assertEqual(news_delete.status_code, status.HTTP_200_OK)
+
+        events_after = self.client.get("/api/v1/admin/content/events/")
+        news_after = self.client.get("/api/v1/admin/content/news/")
+        self.assertEqual(events_after.status_code, status.HTTP_200_OK)
+        self.assertEqual(news_after.status_code, status.HTTP_200_OK)
+        self.assertFalse(any(item.get("id") == "evt-delete-me" for item in events_after.data.get("results", [])))
+        self.assertFalse(any(item.get("id") == "news-delete-me" for item in news_after.data.get("results", [])))
+
+
 class AdminReportsTests(APITestCase):
     def setUp(self):
         self.admin = User.objects.create_user(

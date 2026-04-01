@@ -17,6 +17,8 @@ from catalog.models import AuditLog, Book, BookCopy
 from circulation.models import Loan
 from holds.models import Hold
 from holds.services import get_queue_position
+from .integration_views import DEMO_NEWS_ITEMS, DEMO_UPCOMING_EVENTS
+from .models import SystemSetting
 from .throttles import AdminAuditRateThrottle, AdminReportsRateThrottle
 
 AUDIT_ALLOWED_QUERY_PARAMS = {
@@ -43,6 +45,119 @@ def _require_admin(request):
     if not (request.user.is_staff or request.user.is_superuser):
         return Response({"detail": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
     return None
+
+
+def _settings_row():
+    row = SystemSetting.objects.order_by("id").first()
+    if row:
+        return row
+    return SystemSetting.objects.create()
+
+
+def _safe_feed_list(raw_value):
+    if not isinstance(raw_value, list):
+        return []
+    cleaned = []
+    for item in raw_value:
+        if isinstance(item, dict):
+            cleaned.append(dict(item))
+    return cleaned
+
+
+def _events_feed(row):
+    configured = _safe_feed_list(getattr(row, "events_feed", None))
+    if configured:
+        return configured
+    return [dict(item) for item in DEMO_UPCOMING_EVENTS]
+
+
+def _news_feed(row):
+    configured = _safe_feed_list(getattr(row, "news_feed", None))
+    if configured:
+        return configured
+    return [dict(item) for item in DEMO_NEWS_ITEMS]
+
+
+def _slugify_token(text, prefix):
+    token = re.sub(r"[^a-z0-9]+", "-", str(text or "").strip().lower()).strip("-")
+    token = token[:64]
+    return f"{prefix}-{token}" if token else f"{prefix}-{timezone.now().strftime('%Y%m%d%H%M%S')}"
+
+
+def _bool_value(value):
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return bool(value)
+    text = str(value or "").strip().lower()
+    return text in {"1", "true", "yes", "y", "on"}
+
+
+def _normalize_event_item(raw_item):
+    if not isinstance(raw_item, dict):
+        raise ValueError("Each event item must be an object.")
+
+    title = str(raw_item.get("title") or "").strip()
+    date = str(raw_item.get("date") or "").strip()
+    location = str(raw_item.get("location") or "").strip()
+    summary = str(raw_item.get("summary") or "").strip()
+    category = str(raw_item.get("category") or "").strip()
+    item_id = str(raw_item.get("id") or "").strip() or _slugify_token(title, "evt")
+
+    if not title:
+        raise ValueError("Event title is required.")
+    if not date or parse_date(date) is None:
+        raise ValueError("Event date must be YYYY-MM-DD.")
+    if not location:
+        raise ValueError("Event location is required.")
+    if not summary:
+        raise ValueError("Event summary is required.")
+
+    payload = {
+        "id": item_id,
+        "title": title,
+        "date": date,
+        "location": location,
+        "summary": summary,
+    }
+    if category:
+        payload["category"] = category
+    if "discoverableOnly" in raw_item:
+        payload["discoverableOnly"] = _bool_value(raw_item.get("discoverableOnly"))
+    return payload
+
+
+def _normalize_news_item(raw_item):
+    if not isinstance(raw_item, dict):
+        raise ValueError("Each news item must be an object.")
+
+    title = str(raw_item.get("title") or "").strip()
+    published_at = str(raw_item.get("publishedAt") or "").strip()
+    summary = str(raw_item.get("summary") or "").strip()
+    source_url = str(raw_item.get("sourceUrl") or "").strip()
+    category = str(raw_item.get("category") or "").strip()
+    item_id = str(raw_item.get("id") or "").strip() or _slugify_token(title, "news")
+
+    if not title:
+        raise ValueError("News title is required.")
+    if not published_at or parse_date(published_at) is None:
+        raise ValueError("News publishedAt must be YYYY-MM-DD.")
+    if not summary:
+        raise ValueError("News summary is required.")
+
+    payload = {
+        "id": item_id,
+        "title": title,
+        "publishedAt": published_at,
+        "summary": summary,
+    }
+    if source_url:
+        payload["sourceUrl"] = source_url
+    if category:
+        payload["category"] = category
+    if "discoverableOnly" in raw_item:
+        payload["discoverableOnly"] = _bool_value(raw_item.get("discoverableOnly"))
+    return payload
 
 
 def _to_dt_start(value):
@@ -143,6 +258,156 @@ def _json_or_csv_response(request, filename, fieldnames, rows):
         },
         status=status.HTTP_200_OK,
     )
+
+
+@extend_schema(exclude=True)
+@api_view(["GET", "POST"])
+@permission_classes([IsAuthenticated])
+def admin_content_events_view(request):
+    deny = _require_admin(request)
+    if deny:
+        return deny
+
+    row = _settings_row()
+    events = _events_feed(row)
+
+    if request.method == "GET":
+        return Response({"count": len(events), "results": events}, status=status.HTTP_200_OK)
+
+    try:
+        payload = _normalize_event_item(request.data)
+    except ValueError as exc:
+        return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+    if any(str(item.get("id") or "").strip() == payload["id"] for item in events):
+        return Response({"detail": "Event id already exists"}, status=status.HTTP_409_CONFLICT)
+
+    before_count = len(events)
+    events.append(payload)
+    row.events_feed = events
+    row.updated_by = request.user
+    row.save(update_fields=["events_feed", "updated_by", "updated_at"])
+
+    AuditLog.objects.create(
+        actor=request.user,
+        action=AuditLog.Action.CREATE,
+        target_model="EventContent",
+        target_pk=payload["id"],
+        before=None,
+        after=payload,
+        reason="Admin added event content",
+    )
+    return Response(
+        {"detail": "Event added", "item": payload, "count_before": before_count, "count_after": len(events)},
+        status=status.HTTP_201_CREATED,
+    )
+
+
+@extend_schema(exclude=True)
+@api_view(["DELETE"])
+@permission_classes([IsAuthenticated])
+def admin_content_event_detail_view(request, event_id):
+    deny = _require_admin(request)
+    if deny:
+        return deny
+
+    row = _settings_row()
+    events = _events_feed(row)
+    normalized_id = str(event_id or "").strip()
+    target = next((item for item in events if str(item.get("id") or "").strip() == normalized_id), None)
+    if not target:
+        return Response({"detail": "Event not found"}, status=status.HTTP_404_NOT_FOUND)
+
+    filtered = [item for item in events if str(item.get("id") or "").strip() != normalized_id]
+    row.events_feed = filtered
+    row.updated_by = request.user
+    row.save(update_fields=["events_feed", "updated_by", "updated_at"])
+
+    AuditLog.objects.create(
+        actor=request.user,
+        action=AuditLog.Action.DELETE,
+        target_model="EventContent",
+        target_pk=normalized_id,
+        before=target,
+        after=None,
+        reason="Admin deleted event content",
+    )
+    return Response({"detail": "Event deleted"}, status=status.HTTP_200_OK)
+
+
+@extend_schema(exclude=True)
+@api_view(["GET", "POST"])
+@permission_classes([IsAuthenticated])
+def admin_content_news_view(request):
+    deny = _require_admin(request)
+    if deny:
+        return deny
+
+    row = _settings_row()
+    news = _news_feed(row)
+
+    if request.method == "GET":
+        return Response({"count": len(news), "results": news}, status=status.HTTP_200_OK)
+
+    try:
+        payload = _normalize_news_item(request.data)
+    except ValueError as exc:
+        return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+    if any(str(item.get("id") or "").strip() == payload["id"] for item in news):
+        return Response({"detail": "News id already exists"}, status=status.HTTP_409_CONFLICT)
+
+    before_count = len(news)
+    news.append(payload)
+    row.news_feed = news
+    row.updated_by = request.user
+    row.save(update_fields=["news_feed", "updated_by", "updated_at"])
+
+    AuditLog.objects.create(
+        actor=request.user,
+        action=AuditLog.Action.CREATE,
+        target_model="NewsContent",
+        target_pk=payload["id"],
+        before=None,
+        after=payload,
+        reason="Admin added news content",
+    )
+    return Response(
+        {"detail": "News added", "item": payload, "count_before": before_count, "count_after": len(news)},
+        status=status.HTTP_201_CREATED,
+    )
+
+
+@extend_schema(exclude=True)
+@api_view(["DELETE"])
+@permission_classes([IsAuthenticated])
+def admin_content_news_detail_view(request, news_id):
+    deny = _require_admin(request)
+    if deny:
+        return deny
+
+    row = _settings_row()
+    news = _news_feed(row)
+    normalized_id = str(news_id or "").strip()
+    target = next((item for item in news if str(item.get("id") or "").strip() == normalized_id), None)
+    if not target:
+        return Response({"detail": "News item not found"}, status=status.HTTP_404_NOT_FOUND)
+
+    filtered = [item for item in news if str(item.get("id") or "").strip() != normalized_id]
+    row.news_feed = filtered
+    row.updated_by = request.user
+    row.save(update_fields=["news_feed", "updated_by", "updated_at"])
+
+    AuditLog.objects.create(
+        actor=request.user,
+        action=AuditLog.Action.DELETE,
+        target_model="NewsContent",
+        target_pk=normalized_id,
+        before=target,
+        after=None,
+        reason="Admin deleted news content",
+    )
+    return Response({"detail": "News item deleted"}, status=status.HTTP_200_OK)
 
 
 @extend_schema(exclude=True)

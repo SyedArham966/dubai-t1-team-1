@@ -8,7 +8,7 @@ from django.conf import settings
 from django.db.models import Sum
 from django.utils import timezone
 
-from accounts.integration_views import DEMO_NEWS_ITEMS, DEMO_UPCOMING_EVENTS, DEMO_VIDEO_ITEMS
+from accounts.integration_views import DEMO_VIDEO_ITEMS, _events_feed_items, _news_feed_items
 from accounts.models import EventRegistration
 from catalog.models import Book, BookCopy
 from circulation.models import Loan
@@ -327,7 +327,7 @@ def _parse_iso_date(value: str):
 
 
 def _normalized_demo_events() -> List[Dict[str, Any]]:
-    rows = [dict(item) for item in DEMO_UPCOMING_EVENTS]
+    rows = [dict(item) for item in _events_feed_items()]
     today = timezone.localdate()
     parsed = [_parse_iso_date(str(item.get("date") or "")) for item in rows]
     valid_dates = [item for item in parsed if item is not None]
@@ -503,7 +503,8 @@ def _annotate_event_registration_results(*, user, action_data: Dict[str, Any]) -
 def _search_news(query: str) -> Dict[str, Any]:
     query_terms = _content_query_terms(query)
     rows: List[Dict[str, Any]] = []
-    for item in DEMO_NEWS_ITEMS:
+    news_rows = _news_feed_items()
+    for item in news_rows:
         haystack = " ".join([str(item.get("title") or ""), str(item.get("summary") or "")])
         score = _content_item_score(query_terms=query_terms, haystack=haystack)
         if query_terms and score < 0.30:
@@ -524,7 +525,7 @@ def _search_news(query: str) -> Dict[str, Any]:
         # Broad queries like "what is the news currently" should still show
         # latest announcements.
         fallback_mode = "latest_default"
-        for item in DEMO_NEWS_ITEMS:
+        for item in news_rows:
             row = _serialize_content_result(
                 item_id=str(item.get("id") or ""),
                 title=str(item.get("title") or ""),
