@@ -1,0 +1,20 @@
+﻿License Declaration - Final Submission
+
+Project: LibManage (Dubai T1 Team 1)
+Release decision: Proprietary academic client handover license (All Rights Reserved)
+
+Rationale:
+- The system is delivered primarily as a client handover artifact.
+- Redistribution/commercial reuse is restricted unless explicitly approved.
+
+Scope:
+- Client may use, run, and maintain internally.
+- Public redistribution is not authorized by default.
+
+Third-party notice:
+- Frameworks and libraries used by this project keep their own licenses.
+- Refer to THIRD_PARTY_LICENSES.txt.
+
+Client discussion evidence:
+- Insert minutes/email link confirming license agreement here:
+  <ADD_MEETING_MINUTES_OR_EMAIL_LINK>

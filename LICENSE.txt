@@ -1,0 +1,21 @@
+﻿LibManage - Proprietary Academic Client License
+Copyright (c) 2026 Dubai T1 Team 1
+
+All rights reserved.
+
+Permission is granted to the designated client organization to use, run, and maintain this software for internal academic/operational purposes.
+
+You may:
+- Install and run the software internally.
+- Modify the software for internal maintenance and support.
+- Create internal backups and deployment artifacts.
+
+You may NOT, without prior written permission from the copyright holders:
+- Redistribute this software publicly.
+- Sublicense, sell, or commercialize this software.
+- Publish substantial source code outside approved academic/client channels.
+
+This software is provided "AS IS", without warranty of any kind, express or implied, including but not limited to merchantability, fitness for a particular purpose, and noninfringement. In no event shall the authors be liable for any claim, damages, or other liability arising from use of the software.
+
+Third-party components included in this project remain subject to their original licenses.
+See THIRD_PARTY_LICENSES.txt for details.
