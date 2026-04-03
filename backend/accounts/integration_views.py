@@ -260,8 +260,40 @@ DEMO_VIDEO_ITEMS = [
 ]
 
 
+def _safe_feed_list(raw_value):
+    if not isinstance(raw_value, list):
+        return []
+    sanitized = []
+    for item in raw_value:
+        if isinstance(item, dict):
+            sanitized.append(dict(item))
+    return sanitized
+
+
+def _events_feed_items():
+    row = SystemSetting.objects.order_by("id").first()
+    if row:
+        configured = _safe_feed_list(getattr(row, "events_feed", None))
+        if configured:
+            return configured
+    return [dict(item) for item in DEMO_UPCOMING_EVENTS]
+
+
+def _news_feed_items():
+    row = SystemSetting.objects.order_by("id").first()
+    if row:
+        configured = _safe_feed_list(getattr(row, "news_feed", None))
+        if configured:
+            return configured
+    return [dict(item) for item in DEMO_NEWS_ITEMS]
+
+
 def _event_definitions_by_id():
-    return {str(item.get("id", "")).strip(): item for item in DEMO_UPCOMING_EVENTS if item.get("id")}
+    return {
+        str(item.get("id", "")).strip(): item
+        for item in _events_feed_items()
+        if item.get("id")
+    }
 
 
 def _is_librarian_or_admin(user):
@@ -1178,8 +1210,8 @@ def events_news_feed_view(request):
     return Response(
         {
             "generatedAt": timezone.now().isoformat(),
-            "upcomingEvents": DEMO_UPCOMING_EVENTS,
-            "news": DEMO_NEWS_ITEMS,
+            "upcomingEvents": _events_feed_items(),
+            "news": _news_feed_items(),
         },
         status=status.HTTP_200_OK,
     )
