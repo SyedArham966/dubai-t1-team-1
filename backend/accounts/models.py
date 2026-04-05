@@ -86,6 +86,8 @@ class EventRegistration(models.Model):
 class SystemSetting(models.Model):
     library_name = models.CharField(max_length=120, default="LibManage")
     overdue_days_limit = models.PositiveIntegerField(default=14)
+    events_feed = models.JSONField(default=list, blank=True)
+    news_feed = models.JSONField(default=list, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
     updated_by = models.ForeignKey(
         User, on_delete=models.SET_NULL, null=True, blank=True, related_name="updated_system_settings"

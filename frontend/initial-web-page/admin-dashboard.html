@@ -243,7 +243,52 @@
                   <button id="applyFineBtn" class="btn btn-warning btn-sm mt-2" type="button">
                     Apply Fine
                   </button>
+                </div>
 
+                <div class="mb-3">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <div class="fw-semibold">Fines</div>
+                    <button id="refreshStudentFinesBtn" class="btn btn-outline-secondary btn-sm" type="button">Refresh</button>
+                  </div>
+                  <div class="table-responsive border rounded">
+                    <table class="table table-sm align-middle mb-0">
+                      <thead class="table-light">
+                        <tr>
+                          <th>Reason</th>
+                          <th class="text-end">Amount</th>
+                          <th>Status</th>
+                          <th class="text-end">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody id="studentFinesBody">
+                        <tr>
+                          <td colspan="4" class="text-muted text-center py-3">Load a student to view fines.</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div class="mb-3">
+                  <div class="fw-semibold">Borrow Block Controls</div>
+                  <div class="text-muted small mb-2">
+                    Block or unblock borrowing directly from admin dashboard.
+                  </div>
+                  <div id="borrowBlockStatus" class="small mb-2 text-muted">No active block.</div>
+                  <div class="row g-2">
+                    <div class="col-12">
+                      <label class="form-label small mb-1">Reason</label>
+                      <input id="borrowBlockReason" class="form-control form-control-sm" placeholder="Policy violation, repeated overdues, etc.">
+                    </div>
+                    <div class="col-12">
+                      <label class="form-label small mb-1">Ends At (optional)</label>
+                      <input id="borrowBlockEndsAt" type="datetime-local" class="form-control form-control-sm">
+                    </div>
+                  </div>
+                  <div class="d-flex gap-2 mt-2">
+                    <button id="setBorrowBlockBtn" class="btn btn-outline-danger btn-sm" type="button">Set Block</button>
+                    <button id="clearBorrowBlockBtn" class="btn btn-outline-success btn-sm" type="button">Clear Block</button>
+                  </div>
                 </div>
 
                 <hr />
@@ -292,6 +337,12 @@
           <div class="card-body d-grid gap-2">
             <button class="btn btn-outline-primary" type="button" data-bs-toggle="modal" data-bs-target="#addUserModal">
               + Add User
+            </button>
+            <button class="btn btn-outline-info" type="button" data-bs-toggle="modal" data-bs-target="#eventContentModal">
+              Manage Events
+            </button>
+            <button class="btn btn-outline-info" type="button" data-bs-toggle="modal" data-bs-target="#newsContentModal">
+              Manage News
             </button>
             <button class="btn btn-outline-secondary" type="button" data-bs-toggle="modal" data-bs-target="#systemModal">
               System Settings
@@ -488,6 +539,123 @@
     </div>
   </div>
 
+  <!-- Events Content Modal -->
+  <div class="modal fade" id="eventContentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Manage Events Feed</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-2 mb-3">
+            <div class="col-md-4">
+              <label class="form-label small mb-1">Title</label>
+              <input id="eventTitleInput" class="form-control form-control-sm" placeholder="Event title">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small mb-1">Date</label>
+              <input id="eventDateInput" type="date" class="form-control form-control-sm">
+            </div>
+            <div class="col-md-5">
+              <label class="form-label small mb-1">Location</label>
+              <input id="eventLocationInput" class="form-control form-control-sm" placeholder="Event location">
+            </div>
+            <div class="col-12">
+              <label class="form-label small mb-1">Summary</label>
+              <textarea id="eventSummaryInput" class="form-control form-control-sm" rows="2" placeholder="Short event summary"></textarea>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small mb-1">Category (optional)</label>
+              <input id="eventCategoryInput" class="form-control form-control-sm" placeholder="Category">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small mb-1">Discoverable Only</label>
+              <select id="eventDiscoverableInput" class="form-select form-select-sm">
+                <option value="false" selected>No</option>
+                <option value="true">Yes</option>
+              </select>
+            </div>
+            <div class="col-md-3 d-flex align-items-end">
+              <button id="addEventContentBtn" class="btn btn-primary btn-sm w-100" type="button">Add Event</button>
+            </div>
+          </div>
+
+          <div class="table-responsive border rounded">
+            <table class="table table-sm align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Event</th>
+                  <th>Date</th>
+                  <th>Location</th>
+                  <th class="text-end">Action</th>
+                </tr>
+              </thead>
+              <tbody id="eventContentBody">
+                <tr><td colspan="4" class="text-muted text-center py-3">Loading events...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- News Content Modal -->
+  <div class="modal fade" id="newsContentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Manage News Feed</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-2 mb-3">
+            <div class="col-md-5">
+              <label class="form-label small mb-1">Title</label>
+              <input id="newsTitleInput" class="form-control form-control-sm" placeholder="News title">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small mb-1">Published Date</label>
+              <input id="newsDateInput" type="date" class="form-control form-control-sm">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small mb-1">Category (optional)</label>
+              <input id="newsCategoryInput" class="form-control form-control-sm" placeholder="Category">
+            </div>
+            <div class="col-12">
+              <label class="form-label small mb-1">Summary</label>
+              <textarea id="newsSummaryInput" class="form-control form-control-sm" rows="2" placeholder="Short news summary"></textarea>
+            </div>
+            <div class="col-md-9">
+              <label class="form-label small mb-1">Source URL (optional)</label>
+              <input id="newsSourceUrlInput" class="form-control form-control-sm" placeholder="https://...">
+            </div>
+            <div class="col-md-3 d-flex align-items-end">
+              <button id="addNewsContentBtn" class="btn btn-primary btn-sm w-100" type="button">Add News</button>
+            </div>
+          </div>
+
+          <div class="table-responsive border rounded">
+            <table class="table table-sm align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>News</th>
+                  <th>Date</th>
+                  <th>Category</th>
+                  <th class="text-end">Action</th>
+                </tr>
+              </thead>
+              <tbody id="newsContentBody">
+                <tr><td colspan="4" class="text-muted text-center py-3">Loading news...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Chatbot -->
   <button
     id="chatbotToggle"
@@ -560,6 +728,10 @@
     const editBookModal = editBookModalEl ? new bootstrap.Modal(editBookModalEl) : null;
     const deleteBookModalEl = document.getElementById("deleteBookModal");
     const deleteBookModal = deleteBookModalEl ? new bootstrap.Modal(deleteBookModalEl) : null;
+    const eventContentModalEl = document.getElementById("eventContentModal");
+    const eventContentModal = eventContentModalEl ? new bootstrap.Modal(eventContentModalEl) : null;
+    const newsContentModalEl = document.getElementById("newsContentModal");
+    const newsContentModal = newsContentModalEl ? new bootstrap.Modal(newsContentModalEl) : null;
     const chatbotToggle = document.getElementById("chatbotToggle");
     const chatbotBox = document.getElementById("chatbotBox");
     const closeChatbot = document.getElementById("closeChatbot");
@@ -577,6 +749,7 @@
 
     let selectedDeleteBookRef = null;
     let selectedStudentNumber = null;
+    let selectedStudentId = null;
     let bookSearchTimer = null;
     let chatbotSessionId = null;
 
@@ -702,6 +875,7 @@
       if (state === "idle") {
         studentResult.innerHTML = `<div class="text-muted">No student selected.</div>`;
         selectedStudentNumber = null;
+        selectedStudentId = null;
         studentActions?.classList.add("d-none");
         return;
       }
@@ -720,11 +894,13 @@
       if (state === "notfound") {
         studentResult.innerHTML = `<div class="alert alert-warning py-2 mb-0">No student found.</div>`;
         selectedStudentNumber = null;
+        selectedStudentId = null;
         studentActions?.classList.add("d-none");
         return;
       }
 
       selectedStudentNumber = data.studentNumber || null;
+      selectedStudentId = data.id || null;
       studentResult.innerHTML = `
         <div class="alert alert-success py-2 mb-3">Student loaded.</div>
         <div class="table-responsive">
@@ -746,6 +922,222 @@
       if (statusSelect) {
         statusSelect.value = String(data.status).toUpperCase().includes("SUSP") ? "SUSPENDED" : "ACTIVE";
       }
+    }
+
+    function toIsoFromLocalDateTime(localValue) {
+      const raw = String(localValue || "").trim();
+      if (!raw) return null;
+      const parsed = new Date(raw);
+      if (Number.isNaN(parsed.getTime())) return null;
+      return parsed.toISOString();
+    }
+
+    function renderStudentFines(rows) {
+      const body = document.getElementById("studentFinesBody");
+      if (!body) return;
+      if (!Array.isArray(rows) || rows.length === 0) {
+        body.innerHTML = `<tr><td colspan="4" class="text-muted text-center py-3">No fines found for this student.</td></tr>`;
+        return;
+      }
+
+      body.innerHTML = rows.map((fine) => {
+        const fineId = Number(fine.fineId || fine.id || 0);
+        const fineStatus = String(fine.status || "").toUpperCase();
+        const isOpen = fineStatus === "UNPAID" || (!fineStatus && !fine.paid && !fine.waived);
+        const amount = Number(fine.amount || 0).toFixed(2);
+        const actions = isOpen
+          ? `
+            <button class="btn btn-outline-success btn-sm js-fine-pay" data-fine-id="${fineId}" type="button">Pay</button>
+            <button class="btn btn-outline-warning btn-sm js-fine-waive" data-fine-id="${fineId}" type="button">Waive</button>
+          `
+          : `<span class="text-muted small">-</span>`;
+        return `
+          <tr>
+            <td>${escapeHtml(fine.reason || "-")}</td>
+            <td class="text-end">${escapeHtml(amount)} AED</td>
+            <td>${escapeHtml(fineStatus || (fine.paid ? "PAID" : "UNPAID"))}</td>
+            <td class="text-end">${actions}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    async function loadStudentFines() {
+      if (!selectedStudentNumber) {
+        renderStudentFines([]);
+        return [];
+      }
+      const res = await apiFetch(`/api/students/${encodeURIComponent(selectedStudentNumber)}/fines/`, {
+        method: "GET",
+      });
+      if (!res.ok) {
+        throw new Error(await getErrorMessage(res, "Unable to load fines."));
+      }
+      const rows = await res.json().catch(() => []);
+      renderStudentFines(rows);
+      return rows;
+    }
+
+    async function payFine(fineId) {
+      const res = await apiFetch(`/api/fines/${encodeURIComponent(fineId)}/pay/`, {
+        method: "POST",
+        body: JSON.stringify({}),
+      });
+      if (!res.ok) {
+        throw new Error(await getErrorMessage(res, "Unable to mark fine as paid."));
+      }
+    }
+
+    async function waiveFine(fineId) {
+      const reason = prompt("Enter waive reason:", "Waived by admin") || "";
+      const res = await apiFetch(`/api/fines/${encodeURIComponent(fineId)}/waive/`, {
+        method: "POST",
+        body: JSON.stringify({ reason: reason.trim() || "Waived by admin" }),
+      });
+      if (!res.ok) {
+        throw new Error(await getErrorMessage(res, "Unable to waive fine."));
+      }
+    }
+
+    function renderBorrowBlockStatus(payload) {
+      const el = document.getElementById("borrowBlockStatus");
+      if (!el) return;
+      if (!payload || payload.is_blocked !== true || !payload.block) {
+        el.className = "small mb-2 text-success";
+        el.textContent = "No active block.";
+        return;
+      }
+
+      const reason = payload.block.reason || "Borrowing is blocked";
+      const endsAt = payload.block.ends_at ? ` until ${new Date(payload.block.ends_at).toLocaleString()}` : "";
+      el.className = "small mb-2 text-danger";
+      el.textContent = `Active block: ${reason}${endsAt}`;
+    }
+
+    async function loadBorrowBlockStatus() {
+      renderBorrowBlockStatus(null);
+      if (!selectedStudentId) return null;
+
+      const res = await apiFetch(`/api/v1/admin/users/${encodeURIComponent(selectedStudentId)}/borrow-block/`, {
+        method: "GET",
+      });
+      if (!res.ok) {
+        throw new Error(await getErrorMessage(res, "Unable to load borrow block status."));
+      }
+      const payload = await res.json().catch(() => ({}));
+      renderBorrowBlockStatus(payload);
+      return payload;
+    }
+
+    async function setBorrowBlock() {
+      if (!selectedStudentId) {
+        showAlert("warning", "Search and load a student first.");
+        return;
+      }
+      const reason = (document.getElementById("borrowBlockReason")?.value || "").trim();
+      if (!reason) {
+        showAlert("warning", "Borrow block reason is required.");
+        return;
+      }
+      const endsAtValue = document.getElementById("borrowBlockEndsAt")?.value || "";
+      const endsAt = toIsoFromLocalDateTime(endsAtValue);
+      const payload = { reason };
+      if (endsAt) payload.ends_at = endsAt;
+
+      const res = await apiFetch(`/api/v1/admin/users/${encodeURIComponent(selectedStudentId)}/borrow-block/`, {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        showAlert("danger", await getErrorMessage(res, "Unable to set borrow block."));
+        return;
+      }
+      showAlert("success", "Borrow block set.");
+      await Promise.all([loadBorrowBlockStatus(), fetchStudent(selectedStudentNumber), loadRecentActivity()]);
+    }
+
+    async function clearBorrowBlock() {
+      if (!selectedStudentId) {
+        showAlert("warning", "Search and load a student first.");
+        return;
+      }
+      const reason = (document.getElementById("borrowBlockReason")?.value || "Cleared by admin").trim();
+      const res = await apiFetch(`/api/v1/admin/users/${encodeURIComponent(selectedStudentId)}/borrow-block/`, {
+        method: "DELETE",
+        body: JSON.stringify({ reason }),
+      });
+      if (!res.ok) {
+        showAlert("danger", await getErrorMessage(res, "Unable to clear borrow block."));
+        return;
+      }
+      showAlert("success", "Borrow block cleared.");
+      await Promise.all([loadBorrowBlockStatus(), fetchStudent(selectedStudentNumber), loadRecentActivity()]);
+    }
+
+    function renderEventsContentRows(items) {
+      const body = document.getElementById("eventContentBody");
+      if (!body) return;
+      if (!Array.isArray(items) || items.length === 0) {
+        body.innerHTML = `<tr><td colspan="4" class="text-muted text-center py-3">No events found.</td></tr>`;
+        return;
+      }
+      body.innerHTML = items.map((item) => `
+        <tr>
+          <td>
+            <div class="fw-semibold">${escapeHtml(item.title || "-")}</div>
+            <div class="small text-muted">${escapeHtml(item.id || "-")}</div>
+          </td>
+          <td>${escapeHtml(item.date || "-")}</td>
+          <td>${escapeHtml(item.location || "-")}</td>
+          <td class="text-end">
+            <button class="btn btn-outline-danger btn-sm js-delete-event-content" data-event-id="${escapeHtml(item.id || "")}" type="button">Delete</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function renderNewsContentRows(items) {
+      const body = document.getElementById("newsContentBody");
+      if (!body) return;
+      if (!Array.isArray(items) || items.length === 0) {
+        body.innerHTML = `<tr><td colspan="4" class="text-muted text-center py-3">No news items found.</td></tr>`;
+        return;
+      }
+      body.innerHTML = items.map((item) => `
+        <tr>
+          <td>
+            <div class="fw-semibold">${escapeHtml(item.title || "-")}</div>
+            <div class="small text-muted">${escapeHtml(item.id || "-")}</div>
+          </td>
+          <td>${escapeHtml(item.publishedAt || "-")}</td>
+          <td>${escapeHtml(item.category || "-")}</td>
+          <td class="text-end">
+            <button class="btn btn-outline-danger btn-sm js-delete-news-content" data-news-id="${escapeHtml(item.id || "")}" type="button">Delete</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    async function loadEventsContent() {
+      const res = await apiFetch("/api/v1/admin/content/events/", { method: "GET" });
+      if (!res.ok) {
+        throw new Error(await getErrorMessage(res, "Unable to load events content."));
+      }
+      const payload = await res.json().catch(() => ({}));
+      const rows = Array.isArray(payload.results) ? payload.results : [];
+      renderEventsContentRows(rows);
+      return rows;
+    }
+
+    async function loadNewsContent() {
+      const res = await apiFetch("/api/v1/admin/content/news/", { method: "GET" });
+      if (!res.ok) {
+        throw new Error(await getErrorMessage(res, "Unable to load news content."));
+      }
+      const payload = await res.json().catch(() => ({}));
+      const rows = Array.isArray(payload.results) ? payload.results : [];
+      renderNewsContentRows(rows);
+      return rows;
     }
 
     function timeAgo(isoTimestamp) {
@@ -996,6 +1388,8 @@
       const res = await apiFetch(`/api/students/${encodeURIComponent(studentNumber)}/`, { method: "GET" });
       if (res.status === 404) {
         renderStudentResult("notfound");
+        renderStudentFines([]);
+        renderBorrowBlockStatus(null);
         return null;
       }
       if (!res.ok) {
@@ -1003,6 +1397,7 @@
       }
       const student = await res.json().catch(() => ({}));
       renderStudentResult("found", student);
+      await Promise.allSettled([loadStudentFines(), loadBorrowBlockStatus()]);
       return student;
     }
 
@@ -1190,6 +1585,43 @@
       }
     });
 
+    document.getElementById("refreshStudentFinesBtn")?.addEventListener("click", async () => {
+      try {
+        await loadStudentFines();
+      } catch (err) {
+        showAlert("danger", err.message || "Unable to refresh fines.");
+      }
+    });
+
+    document.getElementById("studentFinesBody")?.addEventListener("click", async (e) => {
+      const payBtn = e.target.closest(".js-fine-pay");
+      const waiveBtn = e.target.closest(".js-fine-waive");
+      if (!payBtn && !waiveBtn) return;
+
+      const fineId = Number((payBtn || waiveBtn)?.getAttribute("data-fine-id") || 0);
+      if (!fineId) return;
+
+      try {
+        if (payBtn) {
+          await payFine(fineId);
+          showAlert("success", "Fine marked as paid.");
+        } else {
+          await waiveFine(fineId);
+          showAlert("success", "Fine waived.");
+        }
+        await Promise.all([loadStudentFines(), fetchStudent(selectedStudentNumber), loadRecentActivity()]);
+      } catch (err) {
+        showAlert("danger", err.message || "Unable to update fine.");
+      }
+    });
+
+    document.getElementById("setBorrowBlockBtn")?.addEventListener("click", async () => {
+      await setBorrowBlock();
+    });
+    document.getElementById("clearBorrowBlockBtn")?.addEventListener("click", async () => {
+      await clearBorrowBlock();
+    });
+
     document.getElementById("applyFineBtn")?.addEventListener("click", async () => {
       if (!selectedStudentNumber) {
         showAlert("warning", "Search and load a student first.");
@@ -1217,8 +1649,7 @@
       document.getElementById("fineAmount").value = "";
       document.getElementById("fineComment").value = "";
       document.getElementById("fineReason").value = "OVERDUE";
-      await fetchStudent(selectedStudentNumber);
-      await loadRecentActivity();
+      await Promise.all([loadStudentFines(), fetchStudent(selectedStudentNumber), loadRecentActivity()]);
     });
 
     document.getElementById("saveNoteBtn")?.addEventListener("click", async () => {
@@ -1267,7 +1698,7 @@
       const updated = await res.json().catch(() => ({}));
       renderStudentResult("found", updated);
       showAlert("success", "Student status updated.");
-      await loadRecentActivity();
+      await Promise.all([loadBorrowBlockStatus(), loadStudentFines(), loadRecentActivity()]);
     });
 
     document.getElementById("addUserForm")?.addEventListener("submit", async (e) => {
@@ -1324,6 +1755,120 @@
       showAlert("success", "Settings updated.");
       systemModal?.hide();
       await loadRecentActivity();
+    });
+
+    eventContentModalEl?.addEventListener("show.bs.modal", async () => {
+      try {
+        await loadEventsContent();
+      } catch (err) {
+        showAlert("danger", err.message || "Unable to load events feed.");
+      }
+    });
+
+    newsContentModalEl?.addEventListener("show.bs.modal", async () => {
+      try {
+        await loadNewsContent();
+      } catch (err) {
+        showAlert("danger", err.message || "Unable to load news feed.");
+      }
+    });
+
+    document.getElementById("addEventContentBtn")?.addEventListener("click", async () => {
+      const title = (document.getElementById("eventTitleInput")?.value || "").trim();
+      const date = (document.getElementById("eventDateInput")?.value || "").trim();
+      const location = (document.getElementById("eventLocationInput")?.value || "").trim();
+      const summary = (document.getElementById("eventSummaryInput")?.value || "").trim();
+      const category = (document.getElementById("eventCategoryInput")?.value || "").trim();
+      const discoverableOnly = (document.getElementById("eventDiscoverableInput")?.value || "false") === "true";
+
+      if (!title || !date || !location || !summary) {
+        showAlert("warning", "Event title, date, location, and summary are required.");
+        return;
+      }
+
+      const payload = { title, date, location, summary, category, discoverableOnly };
+      const res = await apiFetch("/api/v1/admin/content/events/", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        showAlert("danger", await getErrorMessage(res, "Unable to add event."));
+        return;
+      }
+
+      showAlert("success", "Event added to feed.");
+      document.getElementById("eventTitleInput").value = "";
+      document.getElementById("eventDateInput").value = "";
+      document.getElementById("eventLocationInput").value = "";
+      document.getElementById("eventSummaryInput").value = "";
+      document.getElementById("eventCategoryInput").value = "";
+      document.getElementById("eventDiscoverableInput").value = "false";
+      await Promise.all([loadEventsContent(), loadRecentActivity()]);
+    });
+
+    document.getElementById("addNewsContentBtn")?.addEventListener("click", async () => {
+      const title = (document.getElementById("newsTitleInput")?.value || "").trim();
+      const publishedAt = (document.getElementById("newsDateInput")?.value || "").trim();
+      const summary = (document.getElementById("newsSummaryInput")?.value || "").trim();
+      const category = (document.getElementById("newsCategoryInput")?.value || "").trim();
+      const sourceUrl = (document.getElementById("newsSourceUrlInput")?.value || "").trim();
+
+      if (!title || !publishedAt || !summary) {
+        showAlert("warning", "News title, published date, and summary are required.");
+        return;
+      }
+
+      const payload = { title, publishedAt, summary, category, sourceUrl };
+      const res = await apiFetch("/api/v1/admin/content/news/", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        showAlert("danger", await getErrorMessage(res, "Unable to add news."));
+        return;
+      }
+
+      showAlert("success", "News item added to feed.");
+      document.getElementById("newsTitleInput").value = "";
+      document.getElementById("newsDateInput").value = "";
+      document.getElementById("newsSummaryInput").value = "";
+      document.getElementById("newsCategoryInput").value = "";
+      document.getElementById("newsSourceUrlInput").value = "";
+      await Promise.all([loadNewsContent(), loadRecentActivity()]);
+    });
+
+    document.getElementById("eventContentBody")?.addEventListener("click", async (e) => {
+      const btn = e.target.closest(".js-delete-event-content");
+      if (!btn) return;
+      const eventId = (btn.getAttribute("data-event-id") || "").trim();
+      if (!eventId) return;
+
+      const res = await apiFetch(`/api/v1/admin/content/events/${encodeURIComponent(eventId)}/`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        showAlert("danger", await getErrorMessage(res, "Unable to delete event."));
+        return;
+      }
+      showAlert("success", "Event removed.");
+      await Promise.all([loadEventsContent(), loadRecentActivity()]);
+    });
+
+    document.getElementById("newsContentBody")?.addEventListener("click", async (e) => {
+      const btn = e.target.closest(".js-delete-news-content");
+      if (!btn) return;
+      const newsId = (btn.getAttribute("data-news-id") || "").trim();
+      if (!newsId) return;
+
+      const res = await apiFetch(`/api/v1/admin/content/news/${encodeURIComponent(newsId)}/`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        showAlert("danger", await getErrorMessage(res, "Unable to delete news."));
+        return;
+      }
+      showAlert("success", "News item removed.");
+      await Promise.all([loadNewsContent(), loadRecentActivity()]);
     });
 
     function exportReportToPDF() {
