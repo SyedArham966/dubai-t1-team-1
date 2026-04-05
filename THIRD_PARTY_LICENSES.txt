@@ -1,0 +1,20 @@
+﻿Third-Party License Notice (non-exhaustive)
+
+Backend:
+- Django: BSD-3-Clause
+- Django REST Framework: BSD
+- drf-spectacular: BSD-3-Clause
+- djangorestframework-simplejwt: MIT
+- psycopg / DB adapters: per package license
+
+Frontend:
+- Bootstrap: MIT
+- Bootstrap Icons: MIT
+- jsPDF: MIT
+- jsPDF-AutoTable: MIT
+
+Runtime/Infra:
+- Docker Engine / Docker Compose: Docker subscription terms + open-source components
+- Redis/PostgreSQL images: upstream licenses
+
+Each third-party component is governed by its own license terms.
