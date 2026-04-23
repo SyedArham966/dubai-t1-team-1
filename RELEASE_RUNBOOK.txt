@@ -47,6 +47,9 @@
 - Run UAT checklist (`UAT_CHECKLIST.txt`)
 
 ## 4) Production deploy
+- One-command deploy (recommended):
+  - Linux/macOS: `bash deploy/scripts/prod_up.sh deploy/.env.prod`
+  - Windows PowerShell: `powershell -ExecutionPolicy Bypass -File deploy/scripts/prod_up.ps1 -EnvFile deploy/.env.prod`
 - Confirm env secrets, hosts, CORS, TLS, DB backup, and monitoring alerts configured
 - Confirm `DJANGO_REQUIRE_POSTGRES=True` and `DATABASE_URL` points to PostgreSQL
 - Confirm SSO env is complete when SSO is enabled:

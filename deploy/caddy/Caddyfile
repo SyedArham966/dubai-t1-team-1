@@ -1,6 +1,5 @@
 {
   email {$ACME_EMAIL}
-  auto_https off
 }
 
 (site_handlers) {
@@ -37,6 +36,7 @@
   }
 }
 
-:80 {
+{$APP_DOMAIN} {
+  tls {$ACME_EMAIL}
   import site_handlers
 }
