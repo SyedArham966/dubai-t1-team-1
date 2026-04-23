@@ -5,7 +5,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 
-REQUIRED_KEYS = [
+REQUIRED_KEYS_FULL = [
     "APP_DOMAIN",
     "ACME_EMAIL",
     "POSTGRES_DB",
@@ -19,6 +19,32 @@ REQUIRED_KEYS = [
     "DJANGO_EMAIL_BACKEND",
     "DJANGO_EMAIL_HOST",
     "DJANGO_EMAIL_PORT",
+    "DJANGO_DEFAULT_FROM_EMAIL",
+    "DJANGO_CACHE_URL",
+    "CHATBOT_CONTEXT_CACHE_TTL_SECONDS",
+    "ML_MODEL_VERSION",
+    "ML_MODEL_PATH",
+    "DRF_THROTTLE_ML_PREDICT",
+    "DRF_THROTTLE_ML_CHAT",
+    "CHATBOT_LLM_ENABLED",
+    "CHATBOT_LLM_MODEL",
+    "CHATBOT_LLM_TIMEOUT_SECONDS",
+    "CHATBOT_LLM_MAX_OUTPUT_TOKENS",
+    "OPENAI_BASE_URL",
+]
+
+REQUIRED_KEYS_STUDENT = [
+    "APP_DOMAIN",
+    "ACME_EMAIL",
+    "POSTGRES_DB",
+    "POSTGRES_USER",
+    "POSTGRES_PASSWORD",
+    "DJANGO_SECRET_KEY",
+    "DJANGO_ALLOWED_HOSTS",
+    "DJANGO_CORS_ALLOWED_ORIGINS",
+    "DJANGO_CSRF_TRUSTED_ORIGINS",
+    "DJANGO_REQUIRE_POSTGRES",
+    "DJANGO_EMAIL_BACKEND",
     "DJANGO_DEFAULT_FROM_EMAIL",
     "DJANGO_CACHE_URL",
     "CHATBOT_CONTEXT_CACHE_TTL_SECONDS",
@@ -69,11 +95,12 @@ def is_placeholder(value: str):
     return False
 
 
-def validate(values):
+def validate(values, mode: str = "full"):
     errors = []
     warnings = []
 
-    for key in REQUIRED_KEYS:
+    required_keys = REQUIRED_KEYS_FULL if mode == "full" else REQUIRED_KEYS_STUDENT
+    for key in required_keys:
         if not values.get(key):
             errors.append(f"Missing required value: {key}")
 
@@ -127,8 +154,11 @@ def validate(values):
 
     email_backend = values.get("DJANGO_EMAIL_BACKEND", "")
     email_host = values.get("DJANGO_EMAIL_HOST", "")
-    if "smtp" in email_backend.lower() and not email_host:
-        errors.append("SMTP backend requires DJANGO_EMAIL_HOST")
+    if "smtp" in email_backend.lower():
+        if not email_host:
+            errors.append("SMTP backend requires DJANGO_EMAIL_HOST")
+        if not port:
+            errors.append("SMTP backend requires DJANGO_EMAIL_PORT")
 
     cache_url = values.get("DJANGO_CACHE_URL", "")
     if cache_url:
@@ -199,6 +229,12 @@ def validate(values):
 def main():
     parser = argparse.ArgumentParser(description="Validate production environment file")
     parser.add_argument("--env-file", default="deploy/.env.prod", help="Path to env file")
+    parser.add_argument(
+        "--mode",
+        choices=["full", "student"],
+        default="full",
+        help="Validation strictness profile",
+    )
     args = parser.parse_args()
 
     env_file = Path(args.env_file)
@@ -210,12 +246,13 @@ def main():
     except FileNotFoundError as exc:
         raise SystemExit(str(exc))
 
+    required_keys = REQUIRED_KEYS_FULL if args.mode == "full" else REQUIRED_KEYS_STUDENT
     merged = dict(values)
-    merged.update({k: v for k, v in os.environ.items() if k in merged or k in REQUIRED_KEYS})
+    merged.update({k: v for k, v in os.environ.items() if k in merged or k in required_keys})
 
-    errors, warnings = validate(merged)
+    errors, warnings = validate(merged, mode=args.mode)
 
-    print(f"[prod-env] file: {env_file}")
+    print(f"[prod-env] file: {env_file} (mode={args.mode})")
     if warnings:
         for item in warnings:
             print(f"[prod-env][warn] {item}")

@@ -50,6 +50,11 @@
 - One-command deploy (recommended):
   - Linux/macOS: `bash deploy/scripts/prod_up.sh deploy/.env.prod`
   - Windows PowerShell: `powershell -ExecutionPolicy Bypass -File deploy/scripts/prod_up.ps1 -EnvFile deploy/.env.prod`
+- Student-simple deploy (minimal vars, still TLS/domain):
+  - Copy template: `deploy/.env.prod.student.example -> deploy/.env.prod`
+  - Linux/macOS: `bash deploy/scripts/student_up.sh deploy/.env.prod`
+  - Windows PowerShell: `powershell -ExecutionPolicy Bypass -File deploy/scripts/student_up.ps1 -EnvFile deploy/.env.prod`
+  - Compose file used: `deploy/docker-compose.student.yml`
 - Confirm env secrets, hosts, CORS, TLS, DB backup, and monitoring alerts configured
 - Confirm `DJANGO_REQUIRE_POSTGRES=True` and `DATABASE_URL` points to PostgreSQL
 - Confirm SSO env is complete when SSO is enabled:
